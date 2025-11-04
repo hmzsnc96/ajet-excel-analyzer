@@ -6,6 +6,9 @@ edition = "2021"
 description = "Ultra-fast Excel parser for AJET flight data using Rust + WebAssembly"
 license = "MIT"
 
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false
+
 [lib]
 crate-type = ["cdylib", "rlib"]
 

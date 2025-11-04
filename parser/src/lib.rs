@@ -1,5 +1,5 @@
 use wasm_bindgen::prelude::*;
-use calamine::{Reader, Xlsx, open_workbook_from_rs};
+use calamine::{Reader, Xlsx, open_workbook_from_rs, DataType};
 use serde::{Deserialize, Serialize};
 use std::io::Cursor;
 
@@ -36,9 +36,7 @@ pub struct FlightRow {
 /// JSON string containing parsed flight data
 #[wasm_bindgen]
 pub fn parse_excel(bytes: &[u8]) -> Result<String, JsValue> {
-    // Initialize panic hook for better error messages
-    #[cfg(feature = "console_error_panic_hook")]
-    console_error_panic_hook::set_once();
+    // No panic hook needed for production build
 
     // Create cursor from bytes
     let cursor = Cursor::new(bytes);
@@ -91,14 +89,14 @@ pub fn parse_excel(bytes: &[u8]) -> Result<String, JsValue> {
         // Extract values with safe defaults
         let get_string = |col: usize| -> String {
             row.get(col)
-                .and_then(|v| v.get_string())
-                .unwrap_or("")
-                .to_string()
+                .and_then(|v| v.as_string())
+                .map(|s| s.to_string())
+                .unwrap_or_default()
         };
 
         let get_float = |col: usize| -> f64 {
             row.get(col)
-                .and_then(|v| v.get_float())
+                .and_then(|v| v.as_f64())
                 .unwrap_or(0.0)
         };
 
