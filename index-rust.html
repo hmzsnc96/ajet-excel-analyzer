@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AJET Flight Performance Analyzer</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="terminal">
+        <!-- Header -->
+        <div class="header">
+            <h1>AJET Flight Performance Analyzer</h1>
+            <div class="subtitle">
+                Advanced Flight Delay Analysis & Reporting System
+            </div>
+        </div>
+
+        <!-- Upload Section -->
+        <div class="upload-section" id="uploadSection" onclick="document.getElementById('fileInput').click()">
+            <div class="upload-icon">📊</div>
+            <div class="upload-text">Upload Excel File</div>
+            <div class="upload-hint">
+                Drop file here or click to browse
+            </div>
+            <input type="file" id="fileInput" accept=".xlsx,.xls">
+        </div>
+
+        <!-- Controls -->
+        <div class="controls" id="filtersContainer" style="display: none;">
+            <div class="control-group">
+                <label class="control-label">Date Range</label>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <input type="date" class="control-input" id="startDate">
+                    <input type="date" class="control-input" id="endDate">
+                </div>
+            </div>
+            <div class="control-group">
+                <label class="control-label">Route Selection</label>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <select class="control-select" id="departureSelect">
+                        <option value="">Select departure...</option>
+                    </select>
+                    <select class="control-select" id="arrivalSelect">
+                        <option value="">Select arrival...</option>
+                    </select>
+                </div>
+            </div>
+            <div style="text-align: center; margin-top: 24px;">
+                <button class="btn" id="analyzeBtn" onclick="startAnalysis()">
+                    Start Analysis
+                </button>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-container" id="statsContainer" style="display: none;">
+            <div class="stats-header">Flight Statistics</div>
+
+            <!-- Priority Stats -->
+            <div class="stats-grid" style="margin-bottom: 24px;">
+                <div class="stat-item">
+                    <div class="stat-label" id="departureOTALabel">Departure OTA</div>
+                    <div class="stat-value" id="departureOTA" style="color: var(--primary);">0%</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label" id="departureAirportOTPLabel">Departure Airport OTP</div>
+                    <div class="stat-value" id="departureAirportOTP" style="color: var(--primary);">0%</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label" id="departureOTPLabel">Departure OTP</div>
+                    <div class="stat-value" id="departureOTP" style="color: var(--primary);">0%</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label" id="arrivalOTPLabel">Arrival OTA</div>
+                    <div class="stat-value" id="arrivalOTP" style="color: var(--primary);">0%</div>
+                </div>
+            </div>
+
+            <!-- Secondary Stats -->
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-label" id="totalFlightsLabel">Total Flights</div>
+                    <div class="stat-value" id="totalFlights">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label" id="totalDelayRecordsLabel">Delay Records</div>
+                    <div class="stat-value" id="totalDelayRecords">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label" id="totalMinutesLabel">Total Minutes</div>
+                    <div class="stat-value" id="totalMinutes">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label" id="avgDelayLabel">Avg Delay (min)</div>
+                    <div class="stat-value" id="avgDelay">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart -->
+        <div class="chart-container" id="chartContainer" style="display: none;">
+            <h3 id="chartTitle" style="margin-bottom: 24px; color: var(--text-primary); font-size: 18px; font-weight: 600;">Delay Analysis Chart</h3>
+            <canvas id="delayChart" style="height: 320px;"></canvas>
+        </div>
+
+        <!-- Table -->
+        <div class="table-container" id="tableContainer" style="display: none;">
+            <h3 id="tableTitle" style="margin-bottom: 24px; color: var(--text-primary); font-size: 18px; font-weight: 600;">Detailed Delay Analysis</h3>
+            <table id="resultsTable">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Delay Code</th>
+                        <th>Description</th>
+                        <th>Count</th>
+                        <th>Total (min)</th>
+                        <th>Avg (min)</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <div>AJET Ground Operations Flight Analysis System</div>
+            <div style="margin-top: 8px; font-size: 13px;">
+                Version 1.0 | High-Performance Data Processing
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="loading-title">
+                <span class="loading-spinner"></span>
+                Processing file
+            </div>
+            <div class="loading-text" id="loadingText">Reading Excel file...</div>
+            <div class="loading-progress-bar">
+                <div class="loading-progress-fill" id="progressBar"></div>
+            </div>
+            <div class="loading-stats">
+                <span id="loadingStep">Step 1/4</span>
+                <span id="loadingPercent">0%</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delay Code Details Modal -->
+    <div id="delayDetailsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Gecikme Kodu Detayları</h2>
+                <button class="modal-close" onclick="closeDelayDetailsModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="modalStats" class="modal-stats"></div>
+                <div class="modal-table-container">
+                    <table id="modalFlightsTable" class="modal-flights-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Tarih</th>
+                                <th>Uçuş No</th>
+                                <th>Rota</th>
+                                <th>Gecikme (dk)</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="js/app-rust.js"></script>
+</body>
+</html>
